@@ -28,7 +28,7 @@ RUN pip install --no-cache-dir --no-build-isolation -r requirements.txt
 
 COPY . .
 
-RUN mkdir -p /tmp/viralclip
+RUN mkdir -p /tmp/klipshort-ai
 
 # Pre-download Whisper model at build time (optional - speeds up cold start)
 RUN python -c "import whisper; whisper.load_model('base')" || true

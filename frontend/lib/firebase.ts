@@ -11,24 +11,34 @@ const firebaseConfig = {
   appId:             process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Guard: only initialize Firebase when running in the browser
-// During SSR/prerendering on Vercel, skip initialization to avoid
-// auth/invalid-api-key crash when env vars are not accessible server-side.
+// Auth and Firestore are browser services. Missing configuration must not
+// prevent the public pages from being rendered at build time.
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
 const googleProvider = new GoogleAuthProvider();
+const firebaseError = 'Sign-in is unavailable. Please contact support.';
 
-if (typeof window !== 'undefined' || process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
+if (typeof window !== 'undefined' && firebaseConfig.apiKey && firebaseConfig.projectId) {
   try {
     app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
     auth = getAuth(app);
     db   = getFirestore(app);
     googleProvider.setCustomParameters({ prompt: 'select_account' });
   } catch (e) {
-    console.warn('[Firebase] Initialization skipped (server-side or missing env vars):', e);
+    console.warn('[Firebase] Initialization failed:', e);
   }
 }
 
 export { auth, db, googleProvider };
+
+export function requireAuth(): Auth {
+  if (!auth) throw new Error(firebaseError);
+  return auth;
+}
+
+export function requireDb(): Firestore {
+  if (!db) throw new Error(firebaseError);
+  return db;
+}
 export default app;

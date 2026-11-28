@@ -14,6 +14,7 @@ Handles:
 
 import logging
 import os
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,7 +41,7 @@ ALLOWED_CONTENT_TYPES = {
     "video/x-msvideo",
     "video/webm",
 }
-TMP_DIR = Path(os.getenv("TMP_DIR", "/tmp/viralclip"))
+TMP_DIR = Path(os.getenv("TMP_DIR", str(Path(tempfile.gettempdir()) / "klipshort-ai")))
 TMP_DIR.mkdir(parents=True, exist_ok=True)
 
 ESTIMATED_SECONDS_PER_MIN = 45  # rough estimate for progress UX

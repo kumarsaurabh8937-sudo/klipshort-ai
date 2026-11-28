@@ -1,4 +1,4 @@
-# ViralClip AI — API Reference
+# KlipShort AI — API Reference
 
 **Base URL**: `http://localhost:8000/api/v1`  
 **Auth**: All endpoints require `Authorization: Bearer <Firebase ID Token>`

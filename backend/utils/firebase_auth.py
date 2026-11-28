@@ -7,9 +7,6 @@ import os
 from functools import lru_cache
 from typing import Optional
 
-from dotenv import load_dotenv
-
-load_dotenv()
 logger = logging.getLogger(__name__)
 
 
@@ -18,8 +15,10 @@ def _init_firebase():
     import firebase_admin
     from firebase_admin import credentials
 
-    if firebase_admin._apps:
+    try:
         return firebase_admin.get_app()
+    except ValueError:
+        pass
 
     private_key = os.getenv("FIREBASE_ADMIN_PRIVATE_KEY", "").replace("\\n", "\n")
 
@@ -36,17 +35,11 @@ def _init_firebase():
     return firebase_admin.initialize_app(cred)
 
 
-try:
-    _init_firebase()
-except Exception as e:
-    logger.warning(f"Firebase init deferred: {e}")
-
-
 async def verify_firebase_token(token: str) -> Optional[dict]:
     """Verify a Firebase ID token. Returns decoded claims or None."""
     try:
         from firebase_admin import auth
-        return auth.verify_id_token(token, check_revoked=True)
+        return auth.verify_id_token(token, app=_init_firebase(), check_revoked=True)
     except Exception as e:
         logger.debug(f"Token verification failed: {e}")
         return None

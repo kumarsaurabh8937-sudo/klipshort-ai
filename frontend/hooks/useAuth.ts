@@ -10,7 +10,7 @@ import {
   signInWithEmailAndPassword,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db, googleProvider } from '@/lib/firebase';
+import { auth, requireAuth, requireDb, googleProvider } from '@/lib/firebase';
 
 const FREE_TRIAL_CREDITS = 3;
 
@@ -29,7 +29,7 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   const hydrateUser = useCallback(async (firebaseUser: User) => {
-    const userRef = doc(db, 'users', firebaseUser.uid);
+    const userRef = doc(requireDb(), 'users', firebaseUser.uid);
     let userDoc = await getDoc(userRef);
 
     // First-time user → initialize with free credits
@@ -48,7 +48,8 @@ export function useAuth() {
       userDoc = await getDoc(userRef);
     }
 
-    const data = userDoc.data()!;
+    const data = userDoc.data();
+    if (!data) throw new Error('Unable to load your profile. Please try signing in again.');
     setUser({
       uid: firebaseUser.uid,
       email: firebaseUser.email,
@@ -61,26 +62,36 @@ export function useAuth() {
   }, []);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        await hydrateUser(firebaseUser);
-      } else {
-        setUser(null);
-      }
+    if (!auth) {
       setLoading(false);
+      return;
+    }
+    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+      try {
+        if (firebaseUser) {
+          await hydrateUser(firebaseUser);
+        } else {
+          setUser(null);
+        }
+      } catch (error) {
+        console.error('Unable to load user profile:', error);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     });
     return unsub;
   }, [hydrateUser]);
 
   const signInWithGoogle = useCallback(async () => {
-    const result = await signInWithPopup(auth, googleProvider);
+    const result = await signInWithPopup(requireAuth(), googleProvider);
     await hydrateUser(result.user);
     return result.user;
   }, [hydrateUser]);
 
   const signInWithEmail = useCallback(
     async (email: string, password: string) => {
-      const result = await signInWithEmailAndPassword(auth, email, password);
+      const result = await signInWithEmailAndPassword(requireAuth(), email, password);
       await hydrateUser(result.user);
       return result.user;
     },
@@ -89,7 +100,7 @@ export function useAuth() {
 
   const signUpWithEmail = useCallback(
     async (email: string, password: string) => {
-      const result = await createUserWithEmailAndPassword(auth, email, password);
+      const result = await createUserWithEmailAndPassword(requireAuth(), email, password);
       await hydrateUser(result.user);
       return result.user;
     },
@@ -97,12 +108,12 @@ export function useAuth() {
   );
 
   const signOut = useCallback(async () => {
-    await firebaseSignOut(auth);
+    await firebaseSignOut(requireAuth());
     setUser(null);
   }, []);
 
   const refreshUser = useCallback(async () => {
-    const firebaseUser = auth.currentUser;
+    const firebaseUser = auth?.currentUser;
     if (firebaseUser) await hydrateUser(firebaseUser);
   }, [hydrateUser]);
 

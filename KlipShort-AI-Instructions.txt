@@ -1,0 +1,47 @@
+Project name: KlipShort AI
+Code identifier: klipshort-ai
+
+Complete the existing app that converts long videos into vertical 9:16 shorts.
+
+Stack:
+- Frontend: Next.js, React, TypeScript, Tailwind CSS
+- Backend: Python FastAPI
+- Background jobs: Celery + Redis
+- Authentication/database: Firebase Auth + Firestore
+- Video storage: Cloudflare R2
+- Processing: FFmpeg, Whisper, MediaPipe
+
+Main features:
+- User login and video upload
+- Hinglish, Hindi and English captions
+- Automatic highlight selection and face-tracking crop
+- Background music and watermark
+- Credit balance, job progress, dashboard and downloads
+
+Working rules:
+- Inspect the existing code first and continue from it.
+- Preserve existing changes; do not rebuild everything from scratch.
+- Use KlipShort AI for display text and klipshort-ai for code identifiers.
+- Preserve existing Firebase project IDs, service account references and R2 bucket names unless a cloud migration is explicitly requested.
+- Keep credentials in ignored environment files; never commit or print secrets.
+- Keep Firebase Admin and R2 credentials on the backend only.
+- Verify the current setup rather than assuming earlier checks still pass.
+- Keep TypeScript and lint build checks enabled.
+- Test Firebase/R2 integrations only with valid credentials.
+- Report completed work, actual test results and remaining blockers clearly.
+
+Local setup:
+1. Copy .env.example to .env in the project root and fill in real backend values.
+2. Copy frontend/.env.local.example to frontend/.env.local and fill in public Firebase web configuration.
+3. Do not put Firebase Admin private keys or R2 credentials in the frontend file.
+4. Start Docker Desktop, then run docker compose up --build -d from the project root.
+5. In frontend, run npm install, npm run typecheck, npm run lint and npm run build.
+6. Run npm run dev in frontend and open http://localhost:3000.
+7. Verify login, credit balance, upload, worker processing, progress, dashboard and download with a real test video.
+8. Configure production backend and frontend environment variables before deployment.
+
+Important:
+- Setup needs valid Firebase and R2 credentials. Example values do not enable these integrations.
+- Docker and FFmpeg must be available; the backend Docker image includes FFmpeg.
+- System Python 3.14 is not suitable for the pinned video dependencies. Use the Docker image or a compatible Python installation.
+- R2_PUBLIC_URL is optional; downloads use presigned URLs.

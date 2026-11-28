@@ -1,0 +1,50 @@
+KlipShort AI - Local setup status
+Verification date: 28 November 2026
+
+Completed changes:
+- Added Firebase null guards so public pages can render without configured browser services.
+- Ensured failed profile loading clears the authentication loading state.
+- Re-enabled TypeScript and lint checks in Next.js builds; added npm run typecheck.
+- Removed the build-time Google Fonts request; the existing CSS system-font fallback is used.
+- Updated Next.js and matching eslint-config-next from 14.2.5 to 14.2.35 following the official advisory:
+  https://nextjs.org/blog/security-update-2025-12-11
+- Removed backend credential entries from the frontend environment example.
+- Loaded backend environment files before importing settings, with process variables taking priority.
+- Updated worker commands to consume the video_processing and celery queues.
+- Initialized Firebase Admin in video and cleanup tasks.
+- Made temporary video paths work on both Windows and Linux.
+- Made health reporting verify Redis/Firestore availability and report degraded when unavailable.
+- Finished local branding updates while preserving existing R2 bucket references.
+- Created KlipShort-AI-Instructions.txt and updated deployment documentation.
+
+Verified in the local validation checkout:
+- npm run typecheck, npm run lint and npm run build passed.
+- Uvicorn started with placeholder Firebase/R2 settings. The home and OpenAPI endpoints returned 200; an invalid token returned 401.
+- 7 backend startup regression tests passed using Python 3.12 in backend/.venv.
+  Dependency responses in the health tests are mocked; these are not cloud integration tests.
+- API startup and OpenAPI returned HTTP 200 using FastAPI TestClient.
+- A real local health check reported degraded, with Redis and Firebase unavailable.
+- Celery configuration loaded successfully; a worker was not connected to a broker.
+- Backend source syntax and project JSON checks passed.
+
+Not verified:
+- Firebase login, Firestore permissions, R2 storage and the full media pipeline.
+- Redis connectivity, running Celery workers/beat, and deployment.
+
+Required to continue:
+1. Install frontend dependencies in a fresh checkout, then run:
+   npm run typecheck
+   npm run lint
+   npm run build
+2. Valid Firebase web configuration in frontend/.env.local and Firebase Admin/R2 credentials in root .env or backend/.env.
+3. Docker Desktop (recommended for the backend) or compatible Redis, FFmpeg and Python/media dependencies.
+   Docker and FFmpeg were not found during this session. System Python 3.14 is incompatible with the pinned media stack.
+4. End-to-end login -> upload -> processing -> download verification, then deployment.
+
+Additional code issues observed for the next implementation pass:
+- AuthModal's Email and Mobile OTP buttons currently call the Google sign-in handler.
+- The video task refunds a credit before requesting a retry; retry/refund behavior needs correction and regression tests.
+- Dashboard downloads use stored presigned URLs that can expire; the download action should obtain a fresh authorized URL.
+
+Source control:
+Check git status for the state of your local checkout.

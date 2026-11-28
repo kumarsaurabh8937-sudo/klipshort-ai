@@ -2,16 +2,13 @@
 
 import { useParams } from 'next/navigation';
 import { useJobStatus } from '@/hooks/useJobStatus';
-import { useAuth } from '@/hooks/useAuth';
-import { Download, ArrowLeft, Loader2, CheckCircle, AlertCircle, Clock } from 'lucide-react';
+import { Download, ArrowLeft, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 
 export default function ShortsPage() {
-  const params = useParams();
-  const jobId  = params?.jobId as string;
-  const { user } = useAuth();
-  const { status, loading, error } = useJobStatus(jobId);
+  const params = useParams<{ jobId: string }>();
+  const { status, loading, error } = useJobStatus(params?.jobId ?? null);
 
   const isProcessing = status?.status === 'processing' || status?.status === 'queued';
   const isDone       = status?.status === 'completed';

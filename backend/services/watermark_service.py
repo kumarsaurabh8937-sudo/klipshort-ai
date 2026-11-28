@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
-WATERMARK_TEXT = os.getenv("WATERMARK_TEXT", "ViralClip AI")
+WATERMARK_TEXT = os.getenv("WATERMARK_TEXT", "KlipShort AI")
 
 
 class WatermarkService:

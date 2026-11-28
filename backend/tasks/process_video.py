@@ -12,7 +12,7 @@ from pathlib import Path
 from tasks.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
-TMP_ROOT = Path(os.getenv("TMP_DIR", "/tmp/viralclip"))
+TMP_ROOT = Path(os.getenv("TMP_DIR", str(Path(tempfile.gettempdir()) / "klipshort-ai")))
 
 
 def _update_job(job_id: str, **fields) -> None:
@@ -51,6 +51,8 @@ def process_video_task(
 
     try:
         # ── Imports ────────────────────────────────────────────────────────────
+        from utils.firebase_auth import _init_firebase
+        _init_firebase()
         from services.r2_service       import r2
         from services.credit_service   import credits as credit_svc
         from services.watermark_service import watermark_service

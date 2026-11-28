@@ -22,7 +22,7 @@ export function useCredits(): CreditState {
   });
 
   useEffect(() => {
-    if (!user?.uid) {
+    if (!user?.uid || !db) {
       setState({ credits: 0, isPaid: false, plan: 'free', loading: false });
       return;
     }

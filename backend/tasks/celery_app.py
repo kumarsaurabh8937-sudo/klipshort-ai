@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import os
+from config import load_environment
+
+load_environment()
+
 from celery import Celery
 from celery.schedules import crontab
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 celery_app = Celery(
-    "viralclip",
+    "klipshort-ai",
     broker=REDIS_URL,
     backend=REDIS_URL,
     include=["tasks.process_video", "tasks.cleanup"],

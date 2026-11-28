@@ -1,4 +1,4 @@
-"""Pydantic v2 schemas for ViralClip AI API."""
+"""Pydantic v2 schemas for KlipShort AI API."""
 
 from __future__ import annotations
 

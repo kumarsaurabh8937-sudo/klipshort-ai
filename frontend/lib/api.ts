@@ -12,7 +12,7 @@ function createApiClient(): AxiosInstance {
 
   // Request interceptor — attach current user's ID token
   client.interceptors.request.use(async (config) => {
-    const user = auth.currentUser;
+    const user = auth?.currentUser;
     if (user) {
       const token = await user.getIdToken();
       config.headers.Authorization = `Bearer ${token}`;
@@ -50,15 +50,15 @@ export interface JobStatus {
   job_id: string;
   status: 'queued' | 'processing' | 'completed' | 'failed' | 'expired';
   progress: number;
-  step?: string;
-  output_url?: string;
-  thumbnail_url?: string;
-  expires_at?: string;
-  duration?: number;
+  step: string | null;
+  output_url: string | null;
+  thumbnail_url: string | null;
+  expires_at: string | null;
+  duration: number | null;
   filename: string;
   caption_language: string;
   created_at: string;
-  error_message?: string;
+  error_message: string | null;
 }
 
 export interface CreditBalance {

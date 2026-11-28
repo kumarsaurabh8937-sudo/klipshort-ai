@@ -3,7 +3,7 @@ version: '3.9'
 services:
   redis:
     image: redis:7-alpine
-    container_name: viralclip-redis
+    container_name: klipshort-ai-redis
     ports:
       - "6379:6379"
     volumes:
@@ -19,7 +19,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: viralclip-backend
+    container_name: klipshort-ai-backend
     ports:
       - "8000:8000"
     env_file: .env
@@ -27,7 +27,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
     volumes:
       - ./backend:/app
-      - video_tmp:/tmp/viralclip
+      - video_tmp:/tmp/klipshort-ai
     depends_on:
       redis:
         condition: service_healthy
@@ -38,24 +38,24 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: viralclip-celery-worker
+    container_name: klipshort-ai-celery-worker
     env_file: .env
     environment:
       - REDIS_URL=redis://redis:6379/0
     volumes:
       - ./backend:/app
-      - video_tmp:/tmp/viralclip
+      - video_tmp:/tmp/klipshort-ai
     depends_on:
       redis:
         condition: service_healthy
     restart: unless-stopped
-    command: celery -A tasks.celery_app worker --loglevel=info --concurrency=2 -Q video_processing
+    command: celery -A tasks.celery_app worker --loglevel=info --concurrency=2 -Q video_processing,celery
 
   celery-beat:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: viralclip-celery-beat
+    container_name: klipshort-ai-celery-beat
     env_file: .env
     environment:
       - REDIS_URL=redis://redis:6379/0

@@ -1,5 +1,7 @@
 # Dependencies
 node_modules/
+.npm-cache/
+*.tsbuildinfo
 .pnp
 .pnp.js
 .venv/
@@ -44,3 +46,5 @@ tmp/
 *.mp4
 *.webm
 *.mov
+
+.pnpm-store/

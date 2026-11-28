@@ -54,7 +54,7 @@
 ## 2. Folder Structure
 
 ```
-viralclip-ai/
+klipshort-ai/
 ├── .env.example                     # Root env template
 ├── docker-compose.yml               # Redis + Backend + Celery Worker + Beat
 │
@@ -285,8 +285,8 @@ Located above the upload dropzone. Three-option pill toggle:
 ### 1. Clone & Setup
 
 ```bash
-git clone https://github.com/yourorg/viralclip-ai.git
-cd viralclip-ai
+git clone https://github.com/kumarsaurabh8937-sudo/klipshort-ai.git
+cd klipshort-ai
 
 # Copy root env
 cp .env.example .env
@@ -311,7 +311,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 
 # In another terminal — Celery worker
-celery -A tasks.celery_app worker --loglevel=info -Q video_processing
+celery -A tasks.celery_app worker --loglevel=info -Q video_processing,celery
 
 # In another terminal — Celery Beat (cleanup scheduler)
 celery -A tasks.celery_app beat --loglevel=info

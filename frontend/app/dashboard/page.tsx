@@ -28,7 +28,7 @@ export default function DashboardPage() {
 
   // Real-time Firestore listener for user's jobs
   useEffect(() => {
-    if (!user?.uid) return;
+    if (!user?.uid || !db) return;
     const q = query(
       collection(db, 'jobs'),
       where('userId', '==', user.uid),

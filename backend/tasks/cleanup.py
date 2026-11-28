@@ -14,6 +14,8 @@ EXPIRY_DAYS = int(os.getenv("VIDEO_EXPIRY_DAYS", "7"))
 
 def trigger_cleanup() -> dict:
     """Find completed jobs older than EXPIRY_DAYS, delete R2 objects, mark expired."""
+    from utils.firebase_auth import _init_firebase
+    _init_firebase()
     from firebase_admin import firestore as fs
     from services.r2_service import r2
 
