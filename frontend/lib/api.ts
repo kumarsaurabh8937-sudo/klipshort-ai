@@ -7,10 +7,10 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 function createApiClient(): AxiosInstance {
   const client = axios.create({
     baseURL: `${BASE_URL}/api/v1`,
-    timeout: 30_000,
+    timeout: 300_000,
   });
 
-  // Request interceptor — attach current user's ID token
+  // Request interceptor â€” attach current user's ID token
   client.interceptors.request.use(async (config) => {
     const user = auth?.currentUser;
     if (user) {
@@ -20,14 +20,14 @@ function createApiClient(): AxiosInstance {
     return config;
   });
 
-  // Response interceptor — normalise errors
+  // Response interceptor â€” normalise errors
   client.interceptors.response.use(
     (res) => res,
     (error) => {
-      const msg =
-        error.response?.data?.detail ??
-        error.message ??
-        'An unexpected error occurred.';
+      const detail = error.response?.data?.detail;
+      const msg = typeof detail === 'string' ? detail
+        : Array.isArray(detail) ? detail.map((item: { msg?: string }) => item.msg ?? 'Invalid input').join('. ')
+        : error.message ?? 'An unexpected error occurred.';
       return Promise.reject(new Error(msg));
     }
   );
@@ -37,7 +37,7 @@ function createApiClient(): AxiosInstance {
 
 export const api = createApiClient();
 
-// ── Typed API helpers ─────────────────────────────────────────────────────────
+// â”€â”€ Typed API helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export interface UploadResponse {
   job_id: string;
@@ -52,6 +52,7 @@ export interface JobStatus {
   progress: number;
   step: string | null;
   output_url: string | null;
+  output_url_expires_at?: string | null;
   thumbnail_url: string | null;
   expires_at: string | null;
   duration: number | null;
@@ -59,12 +60,17 @@ export interface JobStatus {
   caption_language: string;
   created_at: string;
   error_message: string | null;
+  stage_index?: number;
+  retry_count?: number;
+  retry_at?: string | null;
 }
 
 export interface CreditBalance {
   credits: number;
   is_paid: boolean;
   plan: string;
+  unlimited: boolean;
+  role: string;
 }
 
 export async function uploadVideo(
@@ -91,11 +97,66 @@ export async function uploadVideo(
 }
 
 export async function getJobStatus(jobId: string): Promise<JobStatus> {
-  const res = await api.get<JobStatus>(`/jobs/${jobId}`);
+  const res = await api.get<JobStatus>(`/jobs/${encodeURIComponent(jobId)}`, { params: { _fresh: Date.now() } });
   return res.data;
+}
+
+export async function downloadJob(jobId: string): Promise<void> {
+  const response = await api.get<Blob>(`/jobs/${encodeURIComponent(jobId)}/download`, { responseType: 'blob' });
+  const objectUrl = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = `klipshort-${jobId}.mp4`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Allow the browser to start saving the blob before releasing it.
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }
 
 export async function getCredits(): Promise<CreditBalance> {
   const res = await api.get<CreditBalance>('/users/me/credits');
   return res.data;
+}
+
+export interface PromoCode {
+  code: string;
+  credits: number;
+  unlimited: boolean;
+  active: boolean;
+  redemption_count: number;
+  created_at: string | null;
+  revoked_at: string | null;
+  created_by: string | null;
+}
+
+export interface AdminUser extends CreditBalance {
+  uid: string;
+  email: string | null;
+  display_name: string | null;
+  created_at: string | null;
+}
+
+export async function redeemCode(code: string): Promise<CreditBalance> {
+  return (await api.post<CreditBalance>('/credits/redeem', { code })).data;
+}
+
+export async function listPromoCodes(): Promise<PromoCode[]> {
+  return (await api.get<PromoCode[]>('/admin/codes')).data;
+}
+
+export async function createPromoCode(payload: { code: string; credits: number; unlimited: boolean; active: true }): Promise<PromoCode> {
+  return (await api.post<PromoCode>('/admin/codes', payload)).data;
+}
+
+export async function revokePromoCode(code: string): Promise<PromoCode> {
+  return (await api.patch<PromoCode>(`/admin/codes/${encodeURIComponent(code)}/revoke`)).data;
+}
+
+export async function listAdminUsers(): Promise<AdminUser[]> {
+  return (await api.get<AdminUser[]>('/admin/users')).data;
+}
+
+export async function updateUserAccess(uid: string, payload: { credits?: number; unlimited?: boolean }): Promise<AdminUser> {
+  return (await api.patch<AdminUser>(`/admin/users/${encodeURIComponent(uid)}/access`, payload)).data;
 }

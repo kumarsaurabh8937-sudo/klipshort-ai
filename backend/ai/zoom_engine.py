@@ -38,7 +38,7 @@ def apply_zoom(
 
     if not zoom_moments:
         # No keywords — gentle constant zoom
-        zoom_filter = f"zoompan=z='1.05':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps={fps}"
+        zoom_filter = f"zoompan=z='1.05':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps={fps}"
     else:
         # Build zoompan expression that zooms in during keyword windows
         parts = []
@@ -46,14 +46,14 @@ def apply_zoom(
             start_f = int(start_s * fps)
             end_f   = int(end_s   * fps)
             parts.append(
-                f"if(between(on,{start_f},{end_f}),{zoom_factor},1)"
+                f"between(on,{start_f},{end_f})"
             )
         zoom_expr = "+".join(parts) if parts else "1"
         # Clamp to [1, zoom_factor]
-        zoom_expr = f"min(max(1,{zoom_expr}),{zoom_factor})"
+        zoom_expr = f"if(gt({zoom_expr},0),{zoom_factor},1)"
         zoom_filter = (
             f"zoompan=z='{zoom_expr}'"
-            f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:fps={fps}"
+            f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps={fps}"
         )
 
     cmd = [

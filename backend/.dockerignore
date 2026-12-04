@@ -1,0 +1,11 @@
+venv/
+.venv/
+.env
+*.env
+__pycache__/
+*.pyc
+*-firebase-adminsdk-*.json
+*.log
+assets/models/
+package-lock.json
+req_temp.txt

@@ -1,4 +1,4 @@
-FROM python:3.10-slim
+FROM python:3.14-slim
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
@@ -18,19 +18,23 @@ WORKDIR /app
 COPY requirements.txt .
 
 # Pre-install pip build tools to prevent 'getting requirements to build wheel' errors
-RUN pip install --no-cache-dir --upgrade pip "setuptools<70.0.0" wheel setuptools-rust
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel setuptools-rust
 
 # Install PyTorch CPU first (keeps image small, prevents Render OOM)
-RUN pip install --no-cache-dir torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 
 # Install the rest of the dependencies
-RUN pip install --no-cache-dir --no-build-isolation -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
 RUN mkdir -p /tmp/klipshort-ai
 
-# Pre-download Whisper model at build time (optional - speeds up cold start)
-RUN python -c "import whisper; whisper.load_model('base')" || true
+ENV MEDIAPIPE_FACE_MODEL=/opt/mediapipe/blaze_face_short_range.tflite
+RUN mkdir -p /opt/mediapipe && wget -q -O /opt/mediapipe/blaze_face_short_range.tflite \
+    https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite
 
-CMD uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}
+# Cache the verified CPU default at the exact location used by the worker.
+RUN python -c "from ai.transcriber import get_model; get_model()"
+
+CMD ["sh", "/app/start-service.sh"]

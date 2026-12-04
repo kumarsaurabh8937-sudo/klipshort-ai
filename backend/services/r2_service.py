@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import logging
 import os
+import time
+from threading import Lock
+from typing import Callable
 from pathlib import Path
 
 import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
+from boto3.s3.transfer import TransferConfig
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +26,8 @@ def _client():
         endpoint_url=f"https://{account_id}.r2.cloudflarestorage.com",
         aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID", ""),
         aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY", ""),
-        config=Config(signature_version="s3v4", retries={"max_attempts": 3, "mode": "adaptive"}),
+        config=Config(signature_version="s3v4", connect_timeout=10, read_timeout=30,
+                      retries={"max_attempts": 3, "mode": "standard"}),
         region_name="auto",
     )
 
@@ -35,6 +40,29 @@ def get_client():
 
 
 class R2Service:
+    @staticmethod
+    def download_file(key: str, local_path: str | Path,
+                      progress: Callable[[str], None] | None = None) -> None:
+        client = get_client()
+        path = Path(local_path)
+        size = client.head_object(Bucket=BUCKET, Key=key)['ContentLength']
+        if path.is_file() and path.stat().st_size == size:
+            return  # A resumed job can reuse its already downloaded source.
+        lock = Lock()
+        received, last_report = 0, 0.0
+
+        def report(count):
+            nonlocal received, last_report
+            with lock:
+                received += count
+                now = time.monotonic()
+                if progress and now - last_report >= 3:
+                    progress(f'Downloading source: {received / 1048576:.1f} / {size / 1048576:.1f} MB')
+                    last_report = now
+
+        client.download_file(BUCKET, key, str(path), Callback=report,
+                             Config=TransferConfig(max_concurrency=2, num_download_attempts=3))
+
     @staticmethod
     def upload_file(local_path: str | Path, key: str, content_type: str = "video/mp4") -> str:
         local_path = Path(local_path)

@@ -1,6 +1,6 @@
-"""Celery app configuration with Redis broker and beat schedule."""
-
 from __future__ import annotations
+
+"""Celery app configuration with Redis broker and beat schedule."""
 
 import os
 from config import load_environment
@@ -9,6 +9,16 @@ load_environment()
 
 from celery import Celery
 from celery.schedules import crontab
+from celery.signals import worker_init, worker_process_init
+
+
+@worker_init.connect
+@worker_process_init.connect
+def initialize_worker_firebase(**kwargs):
+    """Initialize credentials at worker startup, including the Windows solo pool."""
+    from utils.firebase_auth import _init_firebase
+    _init_firebase()
+
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 

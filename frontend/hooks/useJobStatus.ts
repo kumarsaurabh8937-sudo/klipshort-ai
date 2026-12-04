@@ -1,50 +1,53 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { getJobStatus, type JobStatus } from '@/lib/api';
-
-const POLL_INTERVAL_MS = 3000; // Poll every 3 seconds while processing
+import { previewRefreshDelay } from '@/lib/media';
 
 export function useJobStatus(jobId: string | null) {
-  const [status, setStatus]   = useState<JobStatus | null>(null);
-  const [error, setError]     = useState<string | null>(null);
+  const [status, setStatus] = useState<JobStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const intervalRef           = useRef<NodeJS.Timeout | null>(null);
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((value) => value + 1), []);
 
-  const stopPolling = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, []);
-
-  const fetchStatus = useCallback(async (id: string) => {
-    try {
-      const data = await getJobStatus(id);
-      setStatus(data);
-      setError(null);
-
-      // Stop polling on terminal states
-      if (['completed', 'failed', 'expired'].includes(data.status)) {
-        stopPolling();
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to fetch job status';
-      setError(msg);
-    }
-  }, [stopPolling]);
-
+  useEffect(() => { setStatus(null); }, [jobId]);
   useEffect(() => {
     if (!jobId) return;
-
+    let disposed = false;
+    let inFlight = false;
+    let timer: ReturnType<typeof setTimeout>;
     setLoading(true);
-    fetchStatus(jobId).finally(() => setLoading(false));
+    const poll = async () => {
+      if (disposed || inFlight) return;
+      inFlight = true;
+      clearTimeout(timer);
+      try {
+        const data = await getJobStatus(jobId);
+        if (disposed) return;
+        setStatus(data);
+        setError(null);
+        if (data.status === 'completed') {
+          timer = setTimeout(poll, data.output_url ? previewRefreshDelay(data.output_url_expires_at) : 10000);
+        } else if (!['failed', 'expired'].includes(data.status)) timer = setTimeout(poll, 3000);
+      } catch (cause) {
+        if (!disposed) {
+          setError(cause instanceof Error ? cause.message : 'Unable to fetch the latest status.');
+          timer = setTimeout(poll, 10000);
+        }
+      } finally { inFlight = false; if (!disposed) setLoading(false); }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') void poll(); };
+    const onFocus = () => { void poll(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
+    void poll();
+    return () => {
+      disposed = true; clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [jobId, version]);
 
-    // Poll while processing
-    intervalRef.current = setInterval(() => fetchStatus(jobId), POLL_INTERVAL_MS);
-
-    return stopPolling;
-  }, [jobId, fetchStatus, stopPolling]);
-
-  return { status, error, loading };
+  return { status, error, loading, refresh };
 }

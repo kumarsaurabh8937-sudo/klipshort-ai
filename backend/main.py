@@ -23,7 +23,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from middleware.rate_limiter import limiter
-from routers import upload, jobs, admin
+from routers import upload, jobs, admin, credits
 
 logging.basicConfig(
     level=logging.INFO,
@@ -71,14 +71,18 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Admin-Secret", "X-Device-ID"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Admin-Secret", "ADMIN_SECRET", "X-Device-ID"],
 )
 
 # ── Routers ────────────────────────────────────────────────────────────────────
 app.include_router(upload.router, prefix="/api/v1", tags=["Upload"])
 app.include_router(jobs.router,   prefix="/api/v1", tags=["Jobs & Credits"])
 app.include_router(admin.router,  prefix="/api/v1", tags=["Admin"])
+app.include_router(credits.router, prefix="/api/v1", tags=["Credits"])
+# Keep the existing versioned API and expose the requested /api paths as aliases.
+app.include_router(admin.router, prefix="/api", tags=["Admin"])
+app.include_router(credits.router, prefix="/api", tags=["Credits"])
 
 
 # ── Root & Health ──────────────────────────────────────────────────────────────

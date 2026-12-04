@@ -8,6 +8,7 @@ import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
 import { useCredits } from '@/hooks/useCredits';
 import { CreditCounter } from '@/components/dashboard/CreditCounter';
+import { RedeemCode } from '@/components/dashboard/RedeemCode';
 import { JobGrid } from '@/components/dashboard/JobGrid';
 import type { Job } from '@/components/dashboard/JobCard';
 import { LogOut, Upload, Zap } from 'lucide-react';
@@ -17,9 +18,10 @@ import { useRouter } from 'next/navigation';
 export default function DashboardPage() {
   const router = useRouter();
   const { user, loading: authLoading, signOut } = useAuth();
-  const { credits, isPaid, plan } = useCredits();
+  const { credits, isPaid, unlimited, plan, refreshCredits } = useCredits();
   const [jobs, setJobs]     = useState<Job[]>([]);
   const [jobsLoading, setJobsLoading] = useState(true);
+  const [jobsError, setJobsError] = useState('');
 
   // Redirect unauthenticated users
   useEffect(() => {
@@ -29,6 +31,8 @@ export default function DashboardPage() {
   // Real-time Firestore listener for user's jobs
   useEffect(() => {
     if (!user?.uid || !db) return;
+    setJobsLoading(true);
+    setJobsError('');
     const q = query(
       collection(db, 'jobs'),
       where('userId', '==', user.uid),
@@ -43,6 +47,8 @@ export default function DashboardPage() {
           status:     d.status ?? 'queued',
           progress:   d.progress ?? 0,
           step:       d.step,
+          stageIndex: d.stageIndex,
+          retryCount: d.retryCount,
           createdAt:  d.createdAt?.toDate?.()?.toISOString() ?? new Date().toISOString(),
           expiresAt:  d.expiresAt?.toDate?.()?.toISOString(),
           captionLang: d.captionLanguage ?? 'hinglish',
@@ -52,11 +58,14 @@ export default function DashboardPage() {
       });
       setJobs(data);
       setJobsLoading(false);
+    }, () => {
+      setJobsLoading(false);
+      setJobsError('Unable to load your videos. Please refresh the page to reconnect.');
     });
     return unsub;
   }, [user?.uid]);
 
-  if (authLoading) {
+  if (authLoading || !user) {
     return (
       <div className="min-h-screen bg-base-bg flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-2 border-neon-purple border-t-transparent animate-spin" />
@@ -77,7 +86,8 @@ export default function DashboardPage() {
             <span className="text-gradient-purple-blue">KlipShort AI</span>
           </Link>
           <div className="flex items-center gap-3">
-            <CreditCounter credits={credits} isPaid={isPaid} plan={plan} />
+            {user.role === 'admin' && <Link href="/admin" className="text-sm text-neon-purple hover:underline">Admin</Link>}
+            <CreditCounter credits={credits} isPaid={isPaid} unlimited={unlimited} plan={plan} />
             <Link href="/" className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-neon-gradient text-white text-sm font-semibold hover:opacity-90 transition-opacity">
               <Upload size={14} /> New Video
             </Link>
@@ -103,7 +113,7 @@ export default function DashboardPage() {
             { label: 'Total Videos',  value: jobs.length,  icon: '🎬' },
             { label: 'Completed',     value: completed,    icon: '✅' },
             { label: 'Processing',    value: processing,   icon: '⚙️'  },
-            { label: 'Credits Left',  value: isPaid ? '∞' : credits, icon: '⚡' },
+            { label: 'Credits Left',  value: unlimited ? '∞' : credits, icon: '⚡' },
           ].map((stat) => (
             <div key={stat.label} className="rounded-2xl bg-surface border border-[#333] p-4">
               <p className="text-2xl mb-1">{stat.icon}</p>
@@ -113,10 +123,13 @@ export default function DashboardPage() {
           ))}
         </div>
 
+        <RedeemCode onRedeemed={refreshCredits} />
+
         {/* Job list */}
         <div>
           <h2 className="text-lg font-semibold text-text-primary mb-4">Recent Videos</h2>
           <JobGrid jobs={jobs} loading={jobsLoading} />
+          {jobsError && <p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-300">{jobsError}</p>}
         </div>
       </div>
     </main>

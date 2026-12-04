@@ -35,7 +35,7 @@ function getDeviceId(): string {
 export default function Home() {
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
-  const { credits, isPaid, plan } = useCredits();
+  const { credits, isPaid, unlimited, plan, loading: creditsLoading } = useCredits();
 
   const [authOpen, setAuthOpen]       = useState(false);
   const [captionLang, setCaptionLang] = useState<CaptionLang>('hinglish');
@@ -50,7 +50,7 @@ export default function Home() {
       setAuthOpen(true);
       return;
     }
-    if (!isPaid && credits <= 0) {
+    if (!unlimited && credits <= 0) {
       toast.error('No credits remaining. Please upgrade your plan.');
       return;
     }
@@ -74,9 +74,10 @@ export default function Home() {
     } catch (err: unknown) {
       setStage('error');
       const msg = err instanceof Error ? err.message : 'Upload failed. Please try again.';
+      setStep(msg);
       toast.error(msg);
     }
-  }, [user, isPaid, credits, captionLang, router]);
+  }, [user, unlimited, credits, captionLang, router]);
 
   return (
     <main className="min-h-screen bg-base-bg flex flex-col">
@@ -93,7 +94,7 @@ export default function Home() {
               <div className="w-20 h-8 rounded-lg bg-surface animate-pulse" />
             ) : user ? (
               <>
-                <CreditCounter credits={credits} isPaid={isPaid} plan={plan} />
+                <CreditCounter credits={credits} isPaid={isPaid} unlimited={unlimited} plan={plan} />
                 <Link
                   href="/dashboard"
                   className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-raised text-sm transition-colors"
@@ -135,12 +136,13 @@ export default function Home() {
         </div>
 
         <CaptionToggle value={captionLang} onChange={setCaptionLang} disabled={stage !== 'idle'} />
-        <VideoDropzone onFileSelect={handleFileSelect} disabled={stage !== 'idle'} />
+        <VideoDropzone onFileSelect={handleFileSelect} disabled={stage !== 'idle' || (!!user && creditsLoading)} />
         <UploadProgress
           stage={stage}
           uploadPercent={uploadPct}
           processPercent={processPct}
           step={step}
+          errorMessage={stage === 'error' ? step : undefined}
           filename={filename}
           onCancel={() => setStage('idle')}
         />

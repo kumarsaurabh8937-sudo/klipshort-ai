@@ -1,3 +1,6 @@
+HISTORICAL SNAPSHOT: This status predates the current Windows setup.
+Current results and launcher instructions: docs/LOCAL-SETUP.txt
+
 KlipShort AI - Local setup status
 Verification date: 28 November 2026
 

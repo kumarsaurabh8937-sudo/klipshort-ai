@@ -17,6 +17,7 @@ pip-delete-this-directory.txt
 
 # Next.js
 .next/
+.next-verification/
 out/
 build/
 
@@ -48,3 +49,15 @@ tmp/
 *.mov
 
 .pnpm-store/
+
+# Local credentials, native tools and AI model cache
+*-firebase-adminsdk-*.json
+tools/ffmpeg/
+backend/assets/models/
+
+# Machine-specific verification history and scratch dependency files
+docs/LOCAL-SETUP.txt
+backend/req_temp.txt
+backend/package-lock.json
+.vercel/
+.railway/

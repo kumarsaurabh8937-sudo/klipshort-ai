@@ -19,8 +19,8 @@ class StartupTests(unittest.TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn("KlipShort AI", response.json()["message"])
-        self.assertEqual(self.client.get("/api/v1/users/me/credits").status_code, 403)
-        self.assertEqual(self.client.get("/api/v1/jobs/test").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/users/me/credits").status_code, 401)
+        self.assertEqual(self.client.get("/api/v1/jobs/test").status_code, 401)
         self.assertEqual(self.client.get("/api/v1/admin/stats").status_code, 403)
 
     def test_invalid_token_rejected(self):

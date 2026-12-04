@@ -2,15 +2,23 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Users — client can read own doc, but CANNOT write credits/isPaid
+    // Profiles may only contain these safe fields at creation/update.
+    // Roles, credits, unlimited grants, and redemption history are server-only.
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'credits', 'isPaid',
+          'plan', 'createdAt', 'totalJobsCreated'
+        ])
+        && request.resource.data.uid == userId
         && request.resource.data.credits == 3
-        && request.resource.data.isPaid == false;
+        && request.resource.data.isPaid == false
+        && request.resource.data.plan == 'free'
+        && request.resource.data.totalJobsCreated == 0;
       allow update: if request.auth != null && request.auth.uid == userId
-        && !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(['credits', 'isPaid', 'plan']);
+        && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly(['displayName', 'photoURL']);
       allow delete: if false;
     }
 

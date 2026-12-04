@@ -133,7 +133,7 @@ async def upload_video(
 
     # ── Deduct credit ──────────────────────────────────────────────────────────
     try:
-        credits_remaining = credit_svc.deduct_credit(uid)
+        credits_remaining = credit_svc.deduct_credit(uid, job_id=job_id)
     except ValueError as e:
         raise HTTPException(status_code=402, detail=str(e))
 
@@ -178,7 +178,7 @@ async def upload_video(
     except Exception as e:
         logger.error(f"[{job_id}] Celery enqueue failed: {e}")
         # Credit refund on enqueue failure
-        credit_svc.refund_credit(uid)
+        credit_svc.refund_credit(uid, job_id=job_id)
         raise HTTPException(status_code=500, detail="Processing queue unavailable. Please try again.")
 
     # Rough ETA: ~45s per minute of video (unknown at upload time — use 60s default)

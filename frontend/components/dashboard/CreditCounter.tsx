@@ -6,16 +6,17 @@ import { Zap, Crown, ShoppingBag } from 'lucide-react';
 interface CreditCounterProps {
   credits: number;
   isPaid: boolean;
+  unlimited?: boolean;
   plan: string;
   onUpgrade?: () => void;
 }
 
-export function CreditCounter({ credits, isPaid, plan, onUpgrade }: CreditCounterProps) {
-  if (isPaid) {
+export function CreditCounter({ credits, isPaid, unlimited = false, plan, onUpgrade }: CreditCounterProps) {
+  if (unlimited || isPaid) {
     return (
       <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-yellow-500/10 border border-yellow-500/30">
         <Crown size={15} className="text-yellow-400 fill-yellow-400" />
-        <span className="text-yellow-400 font-semibold text-sm">PRO — Unlimited</span>
+        <span className="text-yellow-400 font-semibold text-sm">{isPaid ? 'PRO — Unlimited' : 'Unlimited access'}</span>
       </div>
     );
   }

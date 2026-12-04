@@ -1,0 +1,40 @@
+KlipShort AI release verification - 5 December 2026
+
+Local functional verification
+- A real source video completed the nine-stage pipeline and produced a playable
+  15-second H.264/AAC short at 1080x1920.
+- Preview links renew automatically; authenticated downloads save video bytes.
+- 44 backend unit tests and two frontend regression tests passed.
+- An isolated browser test verified expired-preview recovery and blob download.
+- The verified video owner's account has admin access; its balance was preserved.
+- Fifteen live Firebase/API checks passed: admin authorization, ordinary-user
+  denial, code creation, one-time redemption, duplicate rejection, revocation,
+  credit grants, unlimited grants and immediate access revocation.
+- All disposable live QA users/codes were removed after verification.
+- The deployed Firestore rules now protect roles, credits and user-owned data.
+
+Video quality review
+- The downloaded file matches the server output and decodes successfully.
+- Captions and the watermark are visible, and the audio track is present without
+  clipping. Measured integrated loudness is -23.62 LUFS, with a -7.00 dBTP peak.
+- This screen-recorded sample loses chart content at the sides of a vertical
+  crop. A screen-recording layout that fits the whole chart would suit it better.
+- The selected 15 seconds are an introduction rather than a strong standalone
+  highlight. Hook ranking and caption accuracy remain quality improvements.
+
+Deployment configuration
+- The existing GitHub repository and Vercel integration are retained.
+- frontend/package-lock.json makes npm ci reproducible.
+- GitHub Actions runs frontend build/regressions and backend dependency/tests.
+- The backend Docker image supports SERVICE_ROLE=api, worker, or beat.
+- Deploy these as three separate services sharing the same Firebase/R2 settings
+  and a hosted Redis URL. Keep the beat scheduler at one instance.
+- Configure ALLOWED_ORIGINS with the real frontend origin and set the frontend
+  NEXT_PUBLIC_API_URL to the hosted API URL before the production build.
+- Existing backend/.env and frontend/.env.local are preserved and ignored.
+- Local logs, model weights, media, service-account files and machine-specific
+  verification history are excluded from Git.
+
+Public launch completion requires checking the live frontend deployment and
+the hosted API, worker and Redis. Provider access is needed for any services
+that are not already configured. A frontend build alone is not a full launch.

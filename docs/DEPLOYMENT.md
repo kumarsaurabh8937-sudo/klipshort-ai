@@ -19,7 +19,7 @@
 
 ## Cloudflare R2 Setup
 
-1. Create R2 bucket named `viralclip-videos`
+1. Use the existing R2 bucket configured in your backend environment; do not rename or recreate it
 2. Apply lifecycle rules: Dashboard → R2 → bucket → Settings → Lifecycle
    - Copy rules from `infrastructure/r2-lifecycle-rules.json`
 3. Create API token with Object Read + Write permissions
@@ -45,7 +45,7 @@
 
 ## Local Development
 
-Install Docker Desktop and use Linux containers for the backend stack. The pinned media dependencies require a compatible Python version; the Dockerfile supplies Python 3.10. Do not install this requirements file with Python 3.14.
+For the configured Windows checkout, double-click `start-local.bat`. It uses Python 3.14 in `backend/venv` and Redis 5 on port 6380. See `LOCAL-SETUP.txt`. The Dockerfile now uses Python 3.14 to match the pinned dependencies; a Docker build has not been run during this local verification.
 
 Before starting, fill in the root `.env` and `frontend/.env.local` files as described above.
 

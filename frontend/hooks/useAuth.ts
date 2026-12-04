@@ -9,7 +9,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, requireAuth, requireDb, googleProvider } from '@/lib/firebase';
 
 const FREE_TRIAL_CREDITS = 3;
@@ -22,6 +22,7 @@ export interface AuthUser {
   credits: number;
   isPaid: boolean;
   plan: string;
+  role: string;
 }
 
 export function useAuth() {
@@ -30,11 +31,10 @@ export function useAuth() {
 
   const hydrateUser = useCallback(async (firebaseUser: User) => {
     const userRef = doc(requireDb(), 'users', firebaseUser.uid);
-    let userDoc = await getDoc(userRef);
-
-    // First-time user → initialize with free credits
-    if (!userDoc.exists()) {
-      await setDoc(userRef, {
+    const data = await runTransaction(requireDb(), async (transaction) => {
+      const userDoc = await transaction.get(userRef);
+      if (userDoc.exists()) return userDoc.data();
+      const profile = {
         uid: firebaseUser.uid,
         email: firebaseUser.email,
         displayName: firebaseUser.displayName,
@@ -44,11 +44,10 @@ export function useAuth() {
         plan: 'free',
         createdAt: serverTimestamp(),
         totalJobsCreated: 0,
-      });
-      userDoc = await getDoc(userRef);
-    }
-
-    const data = userDoc.data();
+      };
+      transaction.set(userRef, profile);
+      return profile;
+    });
     if (!data) throw new Error('Unable to load your profile. Please try signing in again.');
     setUser({
       uid: firebaseUser.uid,
@@ -58,6 +57,7 @@ export function useAuth() {
       credits: data.credits ?? 0,
       isPaid: data.isPaid ?? false,
       plan: data.plan ?? 'free',
+      role: 'role' in data && typeof data.role === 'string' ? data.role : 'user',
     });
   }, []);
 
@@ -82,6 +82,19 @@ export function useAuth() {
     });
     return unsub;
   }, [hydrateUser]);
+
+  // Remove the admin UI as soon as the authoritative profile role changes.
+  useEffect(() => {
+    if (!user?.uid) return;
+    return onSnapshot(doc(requireDb(), 'users', user.uid), (snapshot) => {
+      const data = snapshot.data();
+      if (!data) { setUser(null); return; }
+      setUser((current) => current?.uid === snapshot.id ? {
+        ...current, role: data.role ?? 'user', credits: data.credits ?? 0,
+        isPaid: data.isPaid ?? false, plan: data.plan ?? 'free',
+      } : current);
+    }, () => setUser(null));
+  }, [user?.uid]);
 
   const signInWithGoogle = useCallback(async () => {
     const result = await signInWithPopup(requireAuth(), googleProvider);

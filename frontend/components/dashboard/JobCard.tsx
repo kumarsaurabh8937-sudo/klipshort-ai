@@ -3,6 +3,10 @@
 import { motion } from 'framer-motion';
 import { Play, Download, Loader2, CheckCircle, AlertCircle, Clock, Timer } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { downloadJob } from '@/lib/api';
+import { PIPELINE_STEPS, pipelineStage, clampProgress } from '@/lib/pipeline';
+import toast from 'react-hot-toast';
 
 export interface Job {
   id: string;
@@ -10,6 +14,8 @@ export interface Job {
   status: 'queued' | 'processing' | 'completed' | 'failed' | 'expired';
   progress: number;
   step?: string;
+  stageIndex?: number;
+  retryCount?: number;
   createdAt: string;
   expiresAt?: string;
   captionLang: string;
@@ -28,6 +34,17 @@ const STATUS_CONFIG = {
 export function JobCard({ job, index = 0 }: { job: Job; index?: number }) {
   const cfg  = STATUS_CONFIG[job.status];
   const Icon = cfg.Icon;
+  const [downloading, setDownloading] = useState(false);
+  const stage = pipelineStage(job.progress, job.stageIndex);
+  const retrying = job.status === 'queued' && !!job.retryCount;
+
+  async function download() {
+    setDownloading(true);
+    try {
+      await downloadJob(job.id);
+    } catch (cause) { toast.error(cause instanceof Error ? cause.message : 'Unable to download.'); }
+    finally { setDownloading(false); }
+  }
 
   return (
     <motion.div
@@ -60,11 +77,11 @@ export function JobCard({ job, index = 0 }: { job: Job; index?: number }) {
               <motion.div
                 className="h-full rounded-full progress-shimmer"
                 initial={{ width: 0 }}
-                animate={{ width: `${job.progress}%` }}
+                animate={{ width: `${clampProgress(job.progress)}%` }}
                 transition={{ duration: 0.5 }}
               />
             </div>
-            {job.step && <p className="text-text-muted text-xs">{job.step}</p>}
+            <p className="text-slate-400 text-xs">Stage {Math.max(1, stage)}/9 · {PIPELINE_STEPS[Math.max(0, stage - 1)].title}</p>
           </div>
         )}
       </div>
@@ -73,19 +90,19 @@ export function JobCard({ job, index = 0 }: { job: Job; index?: number }) {
       <div className="flex items-center gap-2 flex-shrink-0">
         <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium ${cfg.bg} ${cfg.color}`}>
           <Icon size={12} className={'spin' in cfg && cfg.spin ? 'animate-spin' : ''} />
-          {cfg.label}
+          {retrying ? 'Retrying' : cfg.label}
           {job.status === 'processing' && ` ${job.progress}%`}
         </span>
 
-        {job.status === 'completed' && job.outputUrl && (
-          <a
-            href={job.outputUrl}
-            download
+        {job.status === 'completed' && (
+          <button
+            onClick={() => void download()}
+            disabled={downloading}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neon-purple/10 border border-neon-purple/30 text-neon-purple text-xs font-semibold hover:bg-neon-purple/20 transition-colors"
           >
-            <Download size={12} />
-            Download
-          </a>
+            {downloading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+            {downloading ? 'Loading…' : 'Download'}
+          </button>
         )}
       </div>
     </motion.div>

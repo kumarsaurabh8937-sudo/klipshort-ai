@@ -30,7 +30,10 @@ Working rules:
 - Test Firebase/R2 integrations only with valid credentials.
 - Report completed work, actual test results and remaining blockers clearly.
 
-Local setup:
+Local setup (configured Windows checkout):
+Double-click start-local.bat; see docs/LOCAL-SETUP.txt. Preserve existing environment files.
+
+Fresh deployment setup:
 1. Copy .env.example to .env in the project root and fill in real backend values.
 2. Copy frontend/.env.local.example to frontend/.env.local and fill in public Firebase web configuration.
 3. Do not put Firebase Admin private keys or R2 credentials in the frontend file.
@@ -43,5 +46,5 @@ Local setup:
 Important:
 - Setup needs valid Firebase and R2 credentials. Example values do not enable these integrations.
 - Docker and FFmpeg must be available; the backend Docker image includes FFmpeg.
-- System Python 3.14 is not suitable for the pinned video dependencies. Use the Docker image or a compatible Python installation.
+- The current requirements are pinned to the verified Python 3.14 backend/venv. The Dockerfile also targets Python 3.14.
 - R2_PUBLIC_URL is optional; downloads use presigned URLs.
