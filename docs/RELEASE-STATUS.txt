@@ -26,6 +26,8 @@ Deployment configuration
 - The existing GitHub repository and Vercel integration are retained.
 - frontend/package-lock.json makes npm ci reproducible.
 - GitHub Actions runs frontend build/regressions and backend dependency/tests.
+- OpenTelemetry's API is pinned to the compatible tested version so clean
+  Linux installs retain the FastAPI logger calling convention.
 - The backend Docker image supports SERVICE_ROLE=api, worker, or beat.
 - Deploy these as three separate services sharing the same Firebase/R2 settings
   and a hosted Redis URL. Keep the beat scheduler at one instance.

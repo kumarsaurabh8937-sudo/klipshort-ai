@@ -1,6 +1,8 @@
 # Python 3.14: versions verified in backend/venv (pip check).
 # FFmpeg/ffprobe are native tools; start-local.bat also checks tools/ffmpeg/bin.
 fastapi==0.165.0
+# FastAPI 0.165 uses the positional logs API removed in OpenTelemetry 1.46.
+opentelemetry-api==1.45.2
 uvicorn==0.54.0
 python-multipart==0.0.34
 pydantic==2.14.4
