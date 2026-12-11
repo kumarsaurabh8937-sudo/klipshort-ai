@@ -28,9 +28,9 @@ export function UploadProgress({ stage, uploadPercent, processPercent, step, sta
   const progress = clampProgress(done ? 100 : stage === 'uploading' ? uploadPercent : processPercent);
   const current = done ? 9 : pipelineStage(processPercent, stageIndex);
   const completed = done ? 9 : active || failed ? Math.max(0, current - 1) : 0;
-  const title = stage === 'expired' ? 'This short has expired' : done ? 'Your short is ready' : failed ? 'Processing interrupted'
+  const title = stage === 'expired' ? 'These shorts have expired' : done ? 'Your shorts are ready' : failed ? 'Processing interrupted'
     : stage === 'uploading' ? 'Uploading your video' : stage === 'queued'
-      ? retryCount ? 'Preparing an automatic retry' : 'You’re in the queue' : 'Creating your next short';
+      ? retryCount ? 'Preparing an automatic retry' : 'You’re in the queue' : 'Creating your next shorts';
   const feedback = stage === 'expired' ? 'Processing finished. The download retention period has ended.' : done ? 'All nine stages completed.' : failed ? 'Review the error below to continue.'
     : stage === 'uploading' ? progress === 100 ? 'Upload received. Securing the source before processing…' : 'Keep this tab open while your video uploads.'
       : stage === 'queued' ? retryCount ? `Retry ${retryCount} of 2 starts shortly. No action needed.` : 'Waiting for an available processing worker.'

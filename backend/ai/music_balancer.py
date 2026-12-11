@@ -1,81 +1,50 @@
-"""Music balancer — librosa analysis + FFmpeg amix ducking."""
-
+"""Original synthesized ambient music, normalized voice and speech-driven ducking."""
 from __future__ import annotations
-
-import logging
-import os
-import subprocess
 from pathlib import Path
+from services.media_service import run_ffmpeg, assert_av_sync
 
-logger = logging.getLogger(__name__)
-
-# Optional background music asset
-MUSIC_DIR = Path(__file__).parent.parent / "assets" / "music"
+MUSIC_DIR = Path(__file__).resolve().parents[1] / "assets/music"
 
 
-def balance_music(
-    input_path: str | Path,
-    output_path: str | Path,
-    music_file: str | Path | None = None,
-    duck_level: float = 0.15,
-) -> Path:
-    """
-    If a background music file is provided, mix it under the speech
-    using FFmpeg amix with volume ducking.
+def ensure_ambient(directory: Path = MUSIC_DIR) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    output = directory / "default_ambient.mp3"
+    if output.is_file() and output.stat().st_size > 0:
+        return output
+    # An original, synthesized A-minor ambient chord: no sampled recordings.
+    run_ffmpeg(["-f", "lavfi", "-i",
+                "aevalsrc=0.06*(sin(2*PI*220*t)+0.6*sin(2*PI*261.6256*t)+0.4*sin(2*PI*329.6276*t))"
+                "*(0.7+0.3*sin(2*PI*0.08*t)):s=44100:d=30",
+                "-af", "lowpass=f=1800,afade=t=in:d=2,afade=t=out:st=28:d=2",
+                "-ac", "2", "-c:a", "libmp3lame", "-b:a", "128k", str(output)])
+    return output
 
-    duck_level: volume ratio for music (0.15 = 15% of original)
-    """
-    input_path  = Path(input_path)
-    output_path = Path(output_path)
 
-    # Auto-pick first music file if none specified
+def music_filter(duck_level: float = .35) -> str:
+    if not 0 < duck_level <= 1:
+        raise ValueError("Music level must be between 0 and 1")
+    return (
+        "[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,"
+        "aformat=channel_layouts=stereo,asplit=2[voice][control];"
+        f"[1:a]loudnorm=I=-22:TP=-3:LRA=7,aresample=44100,aformat=channel_layouts=stereo,volume={duck_level}[music];"
+        "[music][control]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=450:makeup=1[ducked];"
+        "[voice][ducked]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+        "alimiter=limit=0.8913:level=false:latency=true[aout]"
+    )
+
+
+def balance_music(input_path: str | Path, output_path: str | Path,
+                   music_file: str | Path | None = None, duck_level: float = .35) -> Path:
     if music_file is None:
-        music_files = list(MUSIC_DIR.glob("*.mp3")) + list(MUSIC_DIR.glob("*.wav"))
-        music_file  = music_files[0] if music_files else None
-
-    if not music_file or not Path(music_file).exists():
-        logger.info("No background music found — skipping music balancing")
-        import shutil
-        shutil.copy2(input_path, output_path)
-        return output_path
-
-    music_path = Path(music_file)
-
-    # Analyse input video duration
-    probe_cmd = [
-        "ffprobe", "-v", "error",
-        "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1",
-        str(input_path),
-    ]
-    probe = subprocess.run(probe_cmd, capture_output=True, text=True)
-    try:
-        duration = float(probe.stdout.strip())
-    except ValueError:
-        duration = 30.0
-
-    # FFmpeg amix: loop music to video length, duck it
-    cmd = [
-        "ffmpeg",
-        "-i", str(input_path),
-        "-stream_loop", "-1",
-        "-i", str(music_path),
-        "-filter_complex",
-        f"[1:a]volume={duck_level},atrim=0:{duration}[bg];"
-        f"[0:a][bg]amix=inputs=2:duration=first:dropout_transition=2[aout]",
-        "-map", "0:v",
-        "-map", "[aout]",
-        "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "128k",
-        "-shortest",
-        "-y", str(output_path),
-    ]
-
-    logger.info(f"Mixing background music (duck={duck_level}): {music_path.name}")
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        logger.warning(f"Music mix failed, copying original: {result.stderr[-200:]}")
-        import shutil
-        shutil.copy2(input_path, output_path)
-
-    return output_path
+        choices = sorted(MUSIC_DIR.glob("*.mp3")) + sorted(MUSIC_DIR.glob("*.wav"))
+        music_file = choices[0] if choices else ensure_ambient()
+    if not Path(music_file).is_file():
+        raise FileNotFoundError("Background music file is missing")
+    # Bound the loop explicitly: loudnorm lookahead must not buffer an infinite stream.
+    info = assert_av_sync(input_path)
+    run_ffmpeg(["-i", str(input_path), "-stream_loop", "-1", "-i", str(music_file),
+                "-filter_complex", music_filter(duck_level), "-map", "0:v:0", "-map", "[aout]",
+                "-t", str(info["duration"]), "-c:v", "copy", "-c:a", "aac", "-ar", "44100",
+                "-b:a", "160k", "-shortest", "-movflags", "+faststart", str(output_path)])
+    assert_av_sync(output_path, expected_duration=info["duration"])
+    return Path(output_path)

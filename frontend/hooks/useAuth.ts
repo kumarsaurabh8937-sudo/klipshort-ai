@@ -8,6 +8,7 @@ import {
   signOut as firebaseSignOut,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { auth, requireAuth, requireDb, googleProvider } from '@/lib/firebase';
@@ -136,6 +137,7 @@ export function useAuth() {
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
+    resetPassword: (email: string) => sendPasswordResetEmail(requireAuth(), email),
     signOut,
     refreshUser,
     isAuthenticated: !!user,

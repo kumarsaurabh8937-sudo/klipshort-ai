@@ -62,8 +62,8 @@ def transcribe(
         )
     elif language == "hindi":
         result = model.transcribe(audio_path, language="hi", word_timestamps=True, **options)
-    else:  # english
-        result = model.transcribe(audio_path, task="translate", word_timestamps=True, **options)
+    else:  # English speech: transcription preserves word-level timing.
+        result = model.transcribe(audio_path, language="en", task="transcribe", word_timestamps=True, **options)
 
     # Flatten word-level timestamps across all segments
     words = []

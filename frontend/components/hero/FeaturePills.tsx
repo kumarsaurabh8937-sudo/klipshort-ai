@@ -3,12 +3,12 @@
 import { motion } from 'framer-motion';
 
 const FEATURES = [
-  { icon: '🤖', label: 'AI Hook Extraction',  desc: 'Finds the best 15-60s segment' },
+  { icon: '🤖', label: 'AI Hook Extraction',  desc: 'Up to 3 distinct 15–60s clips' },
   { icon: '📱', label: '9:16 Face-Tracking',  desc: 'MediaPipe smart crop' },
   { icon: '🔍', label: 'Dynamic Zoom',         desc: 'Zooms on high-energy words' },
   { icon: '🎵', label: 'Music Balancing',      desc: 'Auto-ducks background audio' },
   { icon: '📝', label: 'Hinglish Captions',   desc: 'Hindi + English by default' },
-  { icon: '🎭', label: 'Animated Emojis',      desc: 'Context-aware emoji overlays' },
+  { icon: '✨', label: 'Active Word Captions', desc: 'Highlights each spoken word' },
 ];
 
 export function FeaturePills() {

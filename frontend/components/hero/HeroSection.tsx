@@ -9,7 +9,7 @@ const FEATURES = [
   { icon: '🔍', label: 'Dynamic Zoom' },
   { icon: '🎵', label: 'Music Balancing' },
   { icon: '📝', label: 'Hinglish Captions' },
-  { icon: '🎭', label: 'Animated Emojis' },
+  { icon: '📝', label: 'Word-by-Word Highlighting' },
 ];
 
 const containerVariants = {
@@ -52,7 +52,7 @@ export function HeroSection({ onGetStarted }: { onGetStarted: () => void }) {
           Turn long videos into{' '}
           <span className="text-gradient-purple-blue">Viral Shorts</span>
           <br />
-          <span className="text-text-secondary text-4xl sm:text-5xl md:text-6xl">in seconds</span>
+          <span className="text-text-secondary text-4xl sm:text-5xl md:text-6xl">with AI</span>
         </motion.h1>
 
         {/* Sub-headline */}
@@ -73,13 +73,10 @@ export function HeroSection({ onGetStarted }: { onGetStarted: () => void }) {
             <Zap size={18} className="fill-white" />
             Start Free — 3 Credits
           </button>
-          <button className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-transparent border border-[#333] text-text-secondary hover:border-neon-blue/50 hover:text-text-primary transition-all duration-200">
-            Watch Demo ▶
-          </button>
         </motion.div>
 
         <motion.p variants={itemVariants} className="text-text-muted text-sm">
-          No credit card required &bull; 3 free shorts &bull; Instant results
+          No credit card required &bull; 3 trial uploads &bull; Up to 3 shorts per upload
         </motion.p>
       </motion.div>
     </div>

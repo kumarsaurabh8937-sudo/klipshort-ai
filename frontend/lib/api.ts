@@ -46,6 +46,15 @@ export interface UploadResponse {
   estimated_duration: number;
 }
 
+export interface ClipResult {
+  index: number;
+  title: string;
+  hook_score: number;
+  duration: number;
+  download_url: string | null;
+  captions_preview: string;
+}
+
 export interface JobStatus {
   job_id: string;
   status: 'queued' | 'processing' | 'completed' | 'failed' | 'expired';
@@ -63,6 +72,10 @@ export interface JobStatus {
   stage_index?: number;
   retry_count?: number;
   retry_at?: string | null;
+  clips?: ClipResult[];
+  current_clip?: number;
+  clip_count?: number;
+  refund_pending?: boolean;
 }
 
 export interface CreditBalance {
@@ -101,17 +114,21 @@ export async function getJobStatus(jobId: string): Promise<JobStatus> {
   return res.data;
 }
 
-export async function downloadJob(jobId: string): Promise<void> {
-  const response = await api.get<Blob>(`/jobs/${encodeURIComponent(jobId)}/download`, { responseType: 'blob' });
+export async function downloadJob(jobId: string, clipIndex = 1): Promise<void> {
+  const response = await api.get<Blob>(`/jobs/${encodeURIComponent(jobId)}/download`, { responseType: 'blob', params: { clip_index: clipIndex } });
   const objectUrl = URL.createObjectURL(response.data);
   const link = document.createElement('a');
   link.href = objectUrl;
-  link.download = `klipshort-${jobId}.mp4`;
+  link.download = `klipshort-${jobId}-short-${clipIndex}.mp4`;
   document.body.appendChild(link);
   link.click();
   link.remove();
   // Allow the browser to start saving the blob before releasing it.
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+}
+
+export async function retryJob(jobId: string): Promise<void> {
+  await api.post(`/jobs/${encodeURIComponent(jobId)}/retry`);
 }
 
 export async function getCredits(): Promise<CreditBalance> {

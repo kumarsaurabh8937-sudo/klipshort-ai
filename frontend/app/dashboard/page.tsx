@@ -3,12 +3,13 @@
 
 
 import { useEffect, useState } from 'react';
-import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, limit, type QuerySnapshot, type DocumentData } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
 import { useCredits } from '@/hooks/useCredits';
 import { CreditCounter } from '@/components/dashboard/CreditCounter';
 import { RedeemCode } from '@/components/dashboard/RedeemCode';
+import { BillingCard } from '@/components/dashboard/BillingCard';
 import { JobGrid } from '@/components/dashboard/JobGrid';
 import type { Job } from '@/components/dashboard/JobCard';
 import { LogOut, Upload, Zap } from 'lucide-react';
@@ -22,6 +23,7 @@ export default function DashboardPage() {
   const [jobs, setJobs]     = useState<Job[]>([]);
   const [jobsLoading, setJobsLoading] = useState(true);
   const [jobsError, setJobsError] = useState('');
+  const [visibleCount, setVisibleCount] = useState(20);
 
   // Redirect unauthenticated users
   useEffect(() => {
@@ -33,12 +35,13 @@ export default function DashboardPage() {
     if (!user?.uid || !db) return;
     setJobsLoading(true);
     setJobsError('');
+    const database = db;
     const q = query(
-      collection(db, 'jobs'),
+      collection(database, 'jobs'),
       where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc')
+      orderBy('createdAt', 'desc'), limit(visibleCount)
     );
-    const unsub = onSnapshot(q, (snap) => {
+    const showJobs = (snap: QuerySnapshot<DocumentData>) => {
       const data: Job[] = snap.docs.map((doc) => {
         const d = doc.data();
         return {
@@ -49,21 +52,32 @@ export default function DashboardPage() {
           step:       d.step,
           stageIndex: d.stageIndex,
           retryCount: d.retryCount,
+          refundPending: d.refundPending,
           createdAt:  d.createdAt?.toDate?.()?.toISOString() ?? new Date().toISOString(),
           expiresAt:  d.expiresAt?.toDate?.()?.toISOString(),
           captionLang: d.captionLanguage ?? 'hinglish',
-          outputUrl:  d.outputUrl,
           duration:   d.duration,
+          clipCount: d.clips?.length ?? d.clipCount,
         };
       });
-      setJobs(data);
+      setJobs(data.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, visibleCount));
       setJobsLoading(false);
-    }, () => {
+      setJobsError('');
+    };
+    const failed = () => {
       setJobsLoading(false);
       setJobsError('Unable to load your videos. Please refresh the page to reconnect.');
+    };
+    let fallbackUnsub: (() => void) | undefined;
+    const unsub = onSnapshot(q, showJobs, (cause) => {
+      if (cause.code === 'failed-precondition') {
+        // New Firebase projects may not have the optional composite index yet.
+        // Keep the ownership filter and sort locally until the operator adds it.
+        fallbackUnsub = onSnapshot(query(collection(database, 'jobs'), where('userId', '==', user.uid)), showJobs, failed);
+      } else failed();
     });
-    return unsub;
-  }, [user?.uid]);
+    return () => { unsub(); fallbackUnsub?.(); };
+  }, [user?.uid, visibleCount]);
 
   if (authLoading || !user) {
     return (
@@ -110,7 +124,7 @@ export default function DashboardPage() {
         {/* Stats row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { label: 'Total Videos',  value: jobs.length,  icon: '🎬' },
+            { label: 'Recent uploads', value: jobs.length, icon: '🎬' },
             { label: 'Completed',     value: completed,    icon: '✅' },
             { label: 'Processing',    value: processing,   icon: '⚙️'  },
             { label: 'Credits Left',  value: unlimited ? '∞' : credits, icon: '⚡' },
@@ -124,11 +138,13 @@ export default function DashboardPage() {
         </div>
 
         <RedeemCode onRedeemed={refreshCredits} />
+        <BillingCard uid={user.uid} email={user.email} name={user.displayName} onPurchased={refreshCredits} />
 
         {/* Job list */}
         <div>
           <h2 className="text-lg font-semibold text-text-primary mb-4">Recent Videos</h2>
           <JobGrid jobs={jobs} loading={jobsLoading} />
+          {!jobsLoading && jobs.length >= visibleCount && <button onClick={() => setVisibleCount(count => count + 20)} className="mt-5 rounded-xl border border-purple-400/30 px-5 py-2 text-sm text-purple-300">Show older uploads</button>}
           {jobsError && <p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-300">{jobsError}</p>}
         </div>
       </div>

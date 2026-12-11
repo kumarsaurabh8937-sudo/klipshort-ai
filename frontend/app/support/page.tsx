@@ -1,0 +1,12 @@
+import Link from 'next/link';
+import { InfoPage } from '@/components/InfoPage';
+export const metadata = { title: 'Support | KlipShort AI' };
+export default function SupportPage() {
+  return <InfoPage title="Support">
+    {process.env.NEXT_PUBLIC_SUPPORT_EMAIL && <section><h2>Contact us</h2><p>Email <a className="text-purple-300 underline" href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL}`}>{process.env.NEXT_PUBLIC_SUPPORT_EMAIL}</a>{process.env.NEXT_PUBLIC_BUSINESS_NAME ? ` · ${process.env.NEXT_PUBLIC_BUSINESS_NAME}` : ''}. Include your order ID or job ID for account-specific help.</p></section>}
+    <section><h2>Upload or processing issues</h2><p>Use a fully downloaded MP4, MOV, AVI or WebM with both audio and video, under 2 GB. Renaming an incomplete .crdownload file does not repair it. Check your dashboard for the current stage and error. A failed job can be retried while its source is retained; otherwise upload a complete source again.</p></section>
+    <section><h2>Preview and download</h2><p>Use Refresh preview to renew expired preview links, or use the Download button for an authenticated download. Each generated short has its own player and download. Files expire after 7 days. <Link className="text-purple-300 underline" href="/dashboard">Open your dashboard</Link>.</p></section>
+    <section><h2>Sign-in and credits</h2><p>For email access, select Forgot password on the sign-in form. Phone numbers require a country code and the SMS code sent to that number. If an authentication provider is unavailable, use another existing sign-in method; different providers may create separate accounts. A terminal processing failure refunds its original charged credit; a manual retry reserves a credit again.</p></section>
+    <section><h2>Report a problem or request account help</h2><p>{!process.env.NEXT_PUBLIC_SUPPORT_EMAIL && 'No public support inbox is configured yet. Contact the operator who provided your service access for private account or deletion requests. '}For a software bug, use the <a className="text-purple-300 underline" href="https://github.com/kumarsaurabh8937-sudo/klipshort-ai/issues/new" target="_blank" rel="noopener noreferrer">project issue tracker</a>. Include the job ID, failed stage, approximate time, browser and a screenshot with personal details hidden. The tracker is public: do not include videos, phone numbers, email addresses, passwords, OTPs, tokens or signed download links.</p></section>
+  </InfoPage>;
+}

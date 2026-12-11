@@ -7,10 +7,16 @@
       "Expiration": { "Days": 7 }
     },
     {
-      "ID": "DeleteInputsAfter2Days",
+      "ID": "DeleteInputsAfter7Days",
       "Status": "Enabled",
       "Filter": { "Prefix": "inputs/" },
-      "Expiration": { "Days": 2 }
+      "Expiration": { "Days": 7 }
+    },
+    {
+      "ID": "AbortIncompleteMultipartUploads",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "" },
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
     }
   ]
 }

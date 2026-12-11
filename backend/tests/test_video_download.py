@@ -82,3 +82,25 @@ class VideoDownloadTests(unittest.TestCase):
         self.data['status'] = 'completed'
         self.storage.get_object.side_effect = ClientError({'Error': {'Code': 'NoSuchKey'}}, 'GetObject')
         self.assertEqual(self.client.get('/api/v1/jobs/job/download', headers=self.headers).status_code, 410)
+
+    def test_multi_clip_status_renews_every_link_without_storage_keys(self):
+        self.data['clips'] = [{'index': i, 'title': f'Hook {i}', 'hook_score': 80-i,
+            'duration': 15., 'r2_key': f'outputs/clip{i}', 'download_url': 'https://example.com/stale',
+            'captions_preview': 'A useful insight'} for i in range(1,4)]
+        with patch('routers.jobs.r2.presigned_url', side_effect=lambda key, expiry: 'https://example.com/fresh/'+key):
+            result = self.client.get('/api/v1/jobs/job', headers=self.headers).json()
+        self.assertEqual(len(result['clips']), 3)
+        self.assertEqual(result['output_url'], result['clips'][0]['download_url'])
+        self.assertNotIn('r2_key', result['clips'][0])
+        self.assertTrue(all('stale' not in c['download_url'] for c in result['clips']))
+
+    def test_clip_index_controls_authenticated_object_and_rejects_missing_clip(self):
+        self.data['clips'] = [{'index': 1, 'r2_key': 'outputs/first'}, {'index': 2, 'r2_key': 'outputs/second'}]
+        body = StreamingBody(BytesIO(b'test'), 4)
+        self.storage.get_object.return_value = {'Body': body, 'ContentLength': 4}
+        result = self.client.get('/api/v1/jobs/job/download?clip_index=2', headers=self.headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(self.storage.get_object.call_args.kwargs['Key'], 'outputs/second')
+        self.assertIn('short-2.mp4', result.headers['content-disposition'])
+        self.assertEqual(self.client.get('/api/v1/jobs/job/download?clip_index=3', headers=self.headers).status_code, 404)
+        self.assertEqual(self.client.get('/api/v1/jobs/job/download?clip_index=0', headers=self.headers).status_code, 422)

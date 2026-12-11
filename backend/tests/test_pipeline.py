@@ -29,14 +29,18 @@ class PipelineTests(unittest.TestCase):
         self.storage = MagicMock()
         self.storage.presigned_url.return_value = "https://example.com/video"
         self.watermark = MagicMock()
+        self.hooks = [SimpleNamespace(start=i*15, end=(i+1)*15, duration=15, score=75-i,
+                                      text=f"Hook {i+1}") for i in range(3)]
+        patch("services.media_service.validate_source", return_value={"duration": 60}).start()
+        patch("services.media_service.assert_av_sync", return_value={"duration": 15, "width": 1080, "height": 1920}).start()
         modules = {
             "services.r2_service": MagicMock(r2=self.storage, BUCKET="test-bucket"),
             "services.credit_service": MagicMock(credits=self.credit),
             "services.watermark_service": MagicMock(watermark_service=self.watermark),
             "ai.transcriber": MagicMock(transcribe=self.transcribe),
-            "ai.hook_extractor": MagicMock(extract_hook=MagicMock(return_value=SimpleNamespace(start=0, end=1, duration=1))),
+            "ai.hook_extractor": MagicMock(extract_hooks=MagicMock(return_value=self.hooks)),
             "ai.face_tracker": MagicMock(), "ai.zoom_engine": MagicMock(),
-            "ai.caption_renderer": MagicMock(), "ai.music_balancer": MagicMock(),
+            "ai.caption_renderer": MagicMock(clean_text=lambda value: value.strip()), "ai.music_balancer": MagicMock(),
         }
         patch.dict("sys.modules", modules).start()
         patch.object(process_video.shutil, "copy2").start()
@@ -52,11 +56,17 @@ class PipelineTests(unittest.TestCase):
     def test_reports_all_nine_stages_and_completion(self):
         self.assertEqual(self.run_task()["status"], "completed")
         stages = [call.kwargs["stageIndex"] for call in self.update.call_args_list if "stageIndex" in call.kwargs]
-        self.assertEqual(stages, [1, 2, 3, 4, 5, 6, 7, 8, 9, 9])
+        self.assertEqual(stages, [1, 1, 2, 3] + [4, 5, 6, 7, 8, 9] * 3 + [9])
         self.assertEqual(self.update.call_args.kwargs["progress"], 100)
         self.assertIsNone(self.update.call_args.kwargs["errorMessage"])
         self.credit.refund_credit.assert_not_called()
-        self.watermark.apply.assert_called_once()
+        self.assertEqual(self.watermark.apply.call_count, 3)
+        clips = self.update.call_args.kwargs["clips"]
+        self.assertEqual([clip["index"] for clip in clips], [1, 2, 3])
+        self.assertEqual(len({clip["r2_key"] for clip in clips}), 3)
+        self.assertEqual(self.update.call_args.kwargs["outputR2Key"], clips[0]["r2_key"])
+        progress = [call.kwargs["progress"] for call in self.update.call_args_list if "progress" in call.kwargs]
+        self.assertEqual(progress, sorted(progress))
 
     def test_paid_watermark_skip_still_reports_stage_eight(self):
         self.credit.get_balance.return_value = {"is_paid": True}
@@ -85,7 +95,24 @@ class PipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "test failure"):
                 self.run_task(2)
             retry.assert_not_called()
-        self.assertEqual(self.update.call_args.kwargs["status"], "failed")
+        failed = next(c.kwargs for c in self.update.call_args_list if c.kwargs.get("status") == "failed")
+        self.assertIn("Whisper transcription: test failure", failed["errorMessage"])
+        self.credit.refund_credit.assert_called_once_with("user", job_id="job")
+
+    def test_partial_outputs_deleted_on_later_clip_failure(self):
+        self.storage.upload_file.side_effect = [None, RuntimeError("storage unavailable")]
+        with self.assertRaisesRegex(RuntimeError, "storage unavailable"):
+            self.run_task(2)
+        keys = [call.args[0] for call in self.storage.delete_object.call_args_list]
+        self.assertEqual(keys, ["outputs/user/job/short_1.mp4", "outputs/user/job/short_2.mp4"])
+        self.credit.refund_credit.assert_called_once_with("user", job_id="job")
+
+    def test_invalid_source_fails_without_retries_and_refunds(self):
+        from services.media_service import MediaValidationError
+        with patch("services.media_service.validate_source", side_effect=MediaValidationError("corrupt")):
+            with self.assertRaisesRegex(MediaValidationError, "corrupt"):
+                self.run_task()
+        self.transcribe.assert_not_called()
         self.credit.refund_credit.assert_called_once_with("user", job_id="job")
 
     def test_worker_startup_initializes_firebase(self):

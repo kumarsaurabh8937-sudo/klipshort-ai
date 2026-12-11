@@ -1,0 +1,107 @@
+# This blueprint creates paid compute. Review Render's estimate before applying.
+services:
+  - type: keyvalue
+    name: klipshort-redis
+    region: singapore
+    plan: 256mb
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+
+  - type: web
+    name: klipshort-api
+    runtime: docker
+    region: singapore
+    plan: 1c-2g
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_ROLE
+        value: api
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: klipshort-redis
+          property: connectionString
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: FIREBASE_ADMIN_PROJECT_ID
+        sync: false
+      - key: FIREBASE_ADMIN_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_ADMIN_PRIVATE_KEY
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: ADMIN_SECRET
+        generateValue: true
+
+  - type: worker
+    name: klipshort-worker
+    runtime: docker
+    region: singapore
+    plan: 2c-4g
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: SERVICE_ROLE
+        value: worker
+      - key: CELERY_CONCURRENCY
+        value: "1"
+      - key: WHISPER_MODEL
+        value: base
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: klipshort-redis
+          property: connectionString
+      - key: FIREBASE_ADMIN_PROJECT_ID
+        fromService: {type: web, name: klipshort-api, envVarKey: FIREBASE_ADMIN_PROJECT_ID}
+      - key: FIREBASE_ADMIN_CLIENT_EMAIL
+        fromService: {type: web, name: klipshort-api, envVarKey: FIREBASE_ADMIN_CLIENT_EMAIL}
+      - key: FIREBASE_ADMIN_PRIVATE_KEY
+        fromService: {type: web, name: klipshort-api, envVarKey: FIREBASE_ADMIN_PRIVATE_KEY}
+      - key: R2_ACCOUNT_ID
+        fromService: {type: web, name: klipshort-api, envVarKey: R2_ACCOUNT_ID}
+      - key: R2_ACCESS_KEY_ID
+        fromService: {type: web, name: klipshort-api, envVarKey: R2_ACCESS_KEY_ID}
+      - key: R2_SECRET_ACCESS_KEY
+        fromService: {type: web, name: klipshort-api, envVarKey: R2_SECRET_ACCESS_KEY}
+      - key: R2_BUCKET_NAME
+        fromService: {type: web, name: klipshort-api, envVarKey: R2_BUCKET_NAME}
+
+  - type: cron
+    name: klipshort-retention
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    schedule: "0 2 * * *"
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python -m tasks.cleanup
+    envVars:
+      - key: REDIS_URL
+        fromService: {type: keyvalue, name: klipshort-redis, property: connectionString}
+      - key: FIREBASE_ADMIN_PROJECT_ID
+        fromService: {type: web, name: klipshort-api, envVarKey: FIREBASE_ADMIN_PROJECT_ID}
+      - key: FIREBASE_ADMIN_CLIENT_EMAIL
+        fromService: {type: web, name: klipshort-api, envVarKey: FIREBASE_ADMIN_CLIENT_EMAIL}
+      - key: FIREBASE_ADMIN_PRIVATE_KEY
+        fromService: {type: web, name: klipshort-api, envVarKey: FIREBASE_ADMIN_PRIVATE_KEY}
+      - key: R2_ACCOUNT_ID
+        fromService: {type: web, name: klipshort-api, envVarKey: R2_ACCOUNT_ID}
+      - key: R2_ACCESS_KEY_ID
+        fromService: {type: web, name: klipshort-api, envVarKey: R2_ACCESS_KEY_ID}
+      - key: R2_SECRET_ACCESS_KEY
+        fromService: {type: web, name: klipshort-api, envVarKey: R2_SECRET_ACCESS_KEY}
+      - key: R2_BUCKET_NAME
+        fromService: {type: web, name: klipshort-api, envVarKey: R2_BUCKET_NAME}

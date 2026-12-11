@@ -30,6 +30,15 @@ class UploadResponse(BaseModel):
     estimated_duration: int = Field(description="Estimated seconds to process")
 
 
+class ClipResult(BaseModel):
+    index: int = Field(ge=1)
+    title: str
+    hook_score: float = Field(default=0, ge=0, le=100)
+    duration: float
+    download_url: Optional[str] = None
+    captions_preview: str = ""
+
+
 class JobStatusResponse(BaseModel):
     job_id:          str
     status:          JobStatusEnum
@@ -39,7 +48,10 @@ class JobStatusResponse(BaseModel):
     output_url_expires_at: Optional[datetime] = None
     thumbnail_url:   Optional[str]      = None
     expires_at:      Optional[datetime] = None
-    duration:        Optional[int]      = None
+    duration:        Optional[float]    = None
+    clips: list[ClipResult] = Field(default_factory=list)
+    current_clip: int = 0
+    clip_count: int = 0
     filename:        str
     caption_language: CaptionLanguage
     created_at:      datetime
@@ -47,6 +59,7 @@ class JobStatusResponse(BaseModel):
     stage_index:     int = Field(default=0, ge=0, le=9)
     retry_count:     int = Field(default=0, ge=0)
     retry_at:        Optional[datetime] = None
+    refund_pending: bool = False
 
 
 class CreditBalance(BaseModel):

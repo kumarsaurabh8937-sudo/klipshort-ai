@@ -29,7 +29,7 @@ export function useJobStatus(jobId: string | null) {
         setError(null);
         if (data.status === 'completed') {
           timer = setTimeout(poll, data.output_url ? previewRefreshDelay(data.output_url_expires_at) : 10000);
-        } else if (!['failed', 'expired'].includes(data.status)) timer = setTimeout(poll, 3000);
+        } else if (data.refund_pending || !['failed', 'expired'].includes(data.status)) timer = setTimeout(poll, 3000);
       } catch (cause) {
         if (!disposed) {
           setError(cause instanceof Error ? cause.message : 'Unable to fetch the latest status.');

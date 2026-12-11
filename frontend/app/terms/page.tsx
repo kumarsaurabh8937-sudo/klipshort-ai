@@ -1,0 +1,12 @@
+import { InfoPage } from '@/components/InfoPage';
+export const metadata = { title: 'Terms of Use | KlipShort AI' };
+export default function TermsPage() {
+  return <InfoPage title="Terms of Use">
+    <p>Effective December 11, 2026. These terms describe use of KlipShort AI, a service that creates vertical clips from videos you upload.{process.env.NEXT_PUBLIC_BUSINESS_NAME ? ` Operated by ${process.env.NEXT_PUBLIC_BUSINESS_NAME}.` : ''}</p>
+    <section><h2>Your content and account</h2><p>Upload only content you own or have permission to process, including its audio and likenesses. You retain ownership of your content and allow us to store and process it to deliver your requested clips. Keep your account secure. Do not upload unlawful content, abuse the service, or bypass access and credit limits.</p></section>
+    <section><h2>Credits and processing</h2><p>New eligible accounts receive 3 trial credits. One accepted upload uses one credit and can produce up to 3 non-overlapping clips, depending on usable video length and speech. A job that fails after automatic retries is eligible for an automatic refund of its charged credit. Retrying a refunded job reserves a credit again. Free output includes a watermark. AI transcription, timing and hook scores can be inaccurate; review every output before sharing. Scores do not guarantee views or virality.</p></section>
+    <section><h2>Availability and retention</h2><p>Download generated clips promptly. Generated files are scheduled for deletion after 7 days; source uploads are retained for up to 7 days for processing and retry. Download links expire sooner and can be refreshed while the files remain available. Service availability and processing time depend on storage, compute and connected providers.</p></section>
+    <section><h2>Purchases</h2><p>Available credit-pack prices are displayed in INR before checkout. Credit packs grant a fixed number of upload credits, include watermark-free output and do not create unlimited access or an automatically renewing subscription. Source length determines how many clips an upload can produce. See the Payments &amp; Refunds page for payment delivery and refund details.</p></section>
+    <section><h2>Use and changes</h2><p>You are responsible for how you publish and use the results. These terms do not limit rights or remedies that applicable law does not allow us to exclude. Updated terms will be published on this page. See Support for troubleshooting and reporting issues.</p></section>
+  </InfoPage>;
+}

@@ -45,6 +45,7 @@ class CreditService:
             "credits": d.get("credits", 0), "is_paid": d.get("isPaid", False),
             "plan": d.get("plan", "free"), "role": d.get("role", "user"),
             "unlimited": cls.is_unlimited(d),
+            "watermark_free": d.get("watermarkFree", d.get("isPaid", False)),
         }
 
     @classmethod
@@ -100,13 +101,70 @@ class CreditService:
                 if not charge_data.get("amount") or charge_data.get("refunded"):
                     return d.get("credits", 0)
                 tx.update(charge_ref, {"refunded": True})
-            elif cls.is_unlimited(d, db, tx):
+            elif charge_ref is not None or cls.is_unlimited(d, db, tx):
                 return d.get("credits", 0)
             new = d.get("credits", 0) + 1
             tx.update(ref, {"credits": new})
             return new
 
         return _tx(db.transaction())
+
+    @classmethod
+    def reserve_job(cls, uid: str, job_id: str, job: dict | None = None) -> int:
+        """Atomically create a job and its charge, or reserve a failed-job retry.
+
+        Concurrent retry clicks cannot enqueue two charged attempts. All reads,
+        including promo entitlements, precede writes as required by Firestore.
+        """
+        db = firestore.client()
+        user_ref = cls._ref(uid)
+        job_ref = db.collection("jobs").document(job_id)
+        charge_ref = user_ref.collection("credit_charges").document(job_id)
+
+        @firestore.transactional
+        def reserve(tx):
+            user = user_ref.get(transaction=tx)
+            existing = job_ref.get(transaction=tx)
+            charge = charge_ref.get(transaction=tx)
+            if not user.exists:
+                raise ValueError("User profile not found")
+            data = user.to_dict()
+            if job is None:
+                if not existing.exists or existing.to_dict().get("userId") != uid:
+                    raise ValueError("Job not found")
+                if existing.to_dict().get("status") != "failed":
+                    raise ValueError("Only failed jobs can be retried")
+                if existing.to_dict().get("refundPending"):
+                    raise ValueError("The failure refund is still being finalized. Please retry shortly.")
+            elif existing.exists:
+                raise ValueError("Job already exists")
+            unlimited = cls.is_unlimited(data, db, tx)
+            old_charge = charge.to_dict() if charge.exists else {}
+            # A previously charged, unrefunded job must never be charged twice.
+            amount = 0 if unlimited else 1
+            debit = amount if not old_charge or old_charge.get("refunded") or not old_charge.get("amount") else 0
+            balance = data.get("credits", 0)
+            if debit and balance < debit:
+                raise ValueError("Insufficient credits")
+            if debit:
+                tx.update(user_ref, {"credits": balance - debit,
+                                     "last_used": datetime.now(timezone.utc)})
+            record = {"amount": amount if debit or not old_charge else old_charge.get("amount", 0),
+                      "refunded": False}
+            if charge.exists:
+                tx.update(charge_ref, record)
+            else:
+                tx.create(charge_ref, record)
+            if job is not None:
+                tx.create(job_ref, job)
+            else:
+                tx.update(job_ref, {"status": "queued", "progress": 0, "stageIndex": 0,
+                                   "step": "Queued for retry…", "errorMessage": None,
+                                   "retryAt": None, "retryCount": 0, "clips": [],
+                                   "updatedAt": datetime.now(timezone.utc)})
+            return balance - debit
+
+        return reserve(db.transaction())
 
     @classmethod
     def initialize_user(cls, uid: str, email: str | None, display_name: str | None) -> None:

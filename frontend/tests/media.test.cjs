@@ -40,7 +40,11 @@ test('download fetches authenticated API bytes and saves a blob instead of navig
   await api.downloadJob('job example');
   assert.equal(calledPath, '/jobs/job%20example/download');
   assert.equal(calledOptions.responseType, 'blob');
+  assert.equal(calledOptions.params.clip_index, 1);
   assert.equal(link.href, 'blob:short');
   assert.equal(link.target, undefined);
   assert.ok(clicked && removed && revoked);
+  await api.downloadJob('job example', 3);
+  assert.equal(calledOptions.params.clip_index, 3);
+  assert.equal(link.download, 'klipshort-job example-short-3.mp4');
 });

@@ -1,0 +1,44 @@
+# Optional self-hosted stack. No cloud subscription required; Docker is required.
+services:
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: [redis-data:/data]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      SERVICE_ROLE: api
+      REDIS_URL: redis://redis:6379/0
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+  worker:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      SERVICE_ROLE: worker
+      REDIS_URL: redis://redis:6379/0
+      CELERY_CONCURRENCY: "1"
+      WHISPER_MODEL: base
+    depends_on:
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+  beat:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      SERVICE_ROLE: beat
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+volumes:
+  redis-data:

@@ -149,6 +149,7 @@ export default function Home() {
       </section>
 
       <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+      <footer className="mt-auto border-t border-white/10 px-4 py-6 flex flex-wrap justify-center gap-6 text-xs text-slate-400"><Link href="/about">About</Link><Link href="/pricing">Pricing</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refunds">Refunds</Link><Link href="/support">Support</Link></footer>
     </main>
   );
 }
