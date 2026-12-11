@@ -82,6 +82,11 @@ not a promise that every proxy accepts 2 GB requests.
 
 ## Vercel and Firebase
 
+Check the current team plan before accepting paid customers: Vercel's Hobby
+terms restrict it to personal/non-commercial use. This repository does not
+change or purchase your Vercel plan. If it is Hobby, choose a commercial-eligible
+host/plan before monetizing. See [Vercel terms](https://vercel.com/legal/terms).
+
 1. Keep the linked frontend root as `frontend` and existing Vercel repo integration.
 2. Set `NEXT_PUBLIC_API_URL=https://YOUR-BACKEND-DOMAIN` with no `/api/v1` suffix.
    Also retain the existing `NEXT_PUBLIC_FIREBASE_*` values. Never put Firebase
@@ -104,6 +109,26 @@ not a promise that every proxy accepts 2 GB requests.
    this index is missing. The index limits reads as account histories grow.
 7. Check `/about`, `/pricing`, `/terms`, `/privacy`, `/refunds`, `/support`, sign-in, upload, all clip
    previews/downloads, retained-source retry and a fresh preview-link refresh.
+
+## Optional lower-cost commercial frontend: Netlify
+
+Netlify currently allows commercial projects on its Free plan within its usage
+credits. This is a frontend option; it does not run the long media pipeline.
+The included `netlify.toml` selects base `frontend`, `npm run build`, `.next`
+output and Node 22. Netlify's maintained Next.js adapter supports this version.
+
+1. Connect the existing GitHub repository in your Netlify account and import the
+   configuration. No paid plan is selected by this file.
+2. Set the same `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_API_URL`,
+   `NEXT_PUBLIC_SUPPORT_EMAIL` and `NEXT_PUBLIC_BUSINESS_NAME` build variables.
+3. Add the resulting frontend domain to Firebase Authorized Domains and backend
+   `ALLOWED_ORIGINS`; redeploy the frontend after changing build variables.
+4. Keep the worker/API on your chosen host or PC. Review Netlify's current usage
+   credit limits before launch. No Netlify account or site has been provisioned
+   automatically by this work.
+
+References: [commercial use](https://www.netlify.com/solutions/web-applications/)
+and [Next.js deployment](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/).
 
 ## Billing: test mode, then live mode
 

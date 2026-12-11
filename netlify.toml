@@ -1,0 +1,8 @@
+# Optional commercial-friendly frontend host; backend/worker run separately.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
